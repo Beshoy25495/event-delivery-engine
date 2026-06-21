@@ -1,0 +1,40 @@
+package com.bwagih.deliveryframework.shared.constants;
+public final class ColumnConstants {
+    private ColumnConstants() {}
+    public static final String ID                   = "ID";
+    public static final String EVENT_ID             = "EVENT_ID";
+    public static final String ENDPOINT_ID          = "ENDPOINT_ID";
+    public static final String CUSTOMER_ID          = "CUSTOMER_ID";
+    public static final String NAME                 = "NAME";
+    public static final String STATUS               = "STATUS";
+    public static final String RETRY_STATUS         = "RETRY_STATUS";
+    public static final String PAYLOAD              = "PAYLOAD";
+    public static final String EVENT_TYPE           = "EVENT_TYPE";
+    public static final String CHANNEL_TYPE         = "CHANNEL_TYPE";
+    public static final String TARGET_ADDRESS       = "TARGET_ADDRESS";
+    public static final String SECRET               = "SECRET";
+    public static final String SIGNATURE_ALGORITHM  = "SIGNATURE_ALGORITHM";
+    public static final String ENABLED              = "ENABLED";
+    public static final String CREATED_AT           = "CREATED_AT";
+    public static final String UPDATED_AT           = "UPDATED_AT";
+    public static final String CREATED_BY           = "CREATED_BY";
+    public static final String UPDATED_BY           = "UPDATED_BY";
+    public static final String ATTEMPT_NUMBER       = "ATTEMPT_NUMBER";
+    public static final String NEXT_RETRY_AT        = "NEXT_RETRY_AT";
+    public static final String ERROR_MESSAGE        = "ERROR_MESSAGE";
+    public static final String IDEMPOTENCY_KEY      = "IDEMPOTENCY_KEY";
+    public static final String SIGNATURE            = "SIGNATURE";
+    public static final String HTTP_STATUS          = "HTTP_STATUS";
+    public static final String DURATION_MS          = "DURATION_MS";
+    public static final String METADATA             = "METADATA";
+    public static final String VERSION              = "VERSION";
+    public static final String SEQUENCE_NUMBER      = "SEQUENCE_NUMBER";
+    public static final String EVENT_VERSION        = "EVENT_VERSION";
+    public static final String TOTAL_ATTEMPTS       = "TOTAL_ATTEMPTS";
+    public static final String DEAD_AT              = "DEAD_AT";
+    public static final String REPLAYED_AT          = "REPLAYED_AT";
+    public static final String ORIGINAL_EVENT_ID    = "ORIGINAL_EVENT_ID";
+    public static final String REASON               = "REASON";
+    public static final String REQUESTED_AT         = "REQUESTED_AT";
+    public static final String EXECUTED_AT          = "EXECUTED_AT";
+}

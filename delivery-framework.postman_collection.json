@@ -1,0 +1,760 @@
+{
+  "info": {
+    "name": "Delivery Framework",
+    "description": "REST API collection ordered by the full delivery lifecycle:\n1. Publish \u2192 2. Monitor \u2192 3. Audit \u2192 4. DLQ \u2192 5. Replay \u2192 6. Jobs \u2192 7. Metrics",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "eventId",
+      "value": "evt-replace-me",
+      "type": "string"
+    },
+    {
+      "key": "endpointId",
+      "value": "ep-replace-me",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Endpoints \u2014 Register & Manage",
+      "description": "Step 0 \u2014 register a webhook endpoint before publishing. An endpoint must exist before any event can target it.",
+      "item": [
+        {
+          "name": "Register Webhook Endpoint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/endpoints",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "endpoints"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"cust-123\",\n  \"name\": \"Order Service Webhook\",\n  \"channel\": \"WEBHOOK\",\n  \"targetAddress\": \"https://customer.example.com/webhooks/orders\",\n  \"secret\": \"my-hmac-secret-key\",\n  \"signatureAlgorithm\": \"HMAC_SHA256\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List All Endpoints",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/endpoints",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "endpoints"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Endpoints by Customer",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/endpoints?customerId=cust-123",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "endpoints"
+              ],
+              "query": [
+                {
+                  "key": "customerId",
+                  "value": "cust-123"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Endpoint by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/endpoints/{{endpointId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "endpoints",
+                "{{endpointId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Disable Endpoint",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/endpoints/{{endpointId}}/disable",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "endpoints",
+                "{{endpointId}}",
+                "disable"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Enable Endpoint",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/endpoints/{{endpointId}}/enable",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "endpoints",
+                "{{endpointId}}",
+                "enable"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Endpoint",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/endpoints/{{endpointId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "endpoints",
+                "{{endpointId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Publish",
+      "description": "Step 1 in the cycle \u2014 publish an event into the outbox. Returns PENDING immediately. Delivery is async.",
+      "item": [
+        {
+          "name": "Publish Event (Webhook)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpointId\": \"{{endpointId}}\",\n  \"eventType\": \"order.created\",\n  \"payload\": \"{\\\"orderId\\\": 42, \\\"amount\\\": 99.99}\",\n  \"channel\": \"WEBHOOK\",\n  \"idempotencyKey\": \"order-42-created\",\n  \"metadata\": {\n    \"source-system\": \"order-service\",\n    \"trace-id\": \"abc-123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Publish Event (duplicate \u2014 expect DuplicateEventException)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpointId\": \"{{endpointId}}\",\n  \"eventType\": \"order.created\",\n  \"payload\": \"{\\\"orderId\\\": 42}\",\n  \"channel\": \"WEBHOOK\",\n  \"idempotencyKey\": \"order-42-created\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Audit \u2014 Delivery History",
+      "description": "Step 2 \u2014 inspect the delivery attempt history for an event. Shows every attempt with HTTP status, duration, and error.",
+      "item": [
+        {
+          "name": "Get Delivery History for Event",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/audit/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "audit",
+                "{{eventId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Attempt Count for Event",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/audit/{{eventId}}/count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "audit",
+                "{{eventId}}",
+                "count"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. DLQ \u2014 Dead Letter Queue",
+      "description": "Step 3 \u2014 inspect dead-lettered events after all retries are exhausted.",
+      "item": [
+        {
+          "name": "List All DLQ Entries",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/dlq",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "dlq"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Unreplayed DLQ Entries",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/dlq/unreplayed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "dlq",
+                "unreplayed"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get DLQ Entry by Event ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/dlq/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "dlq",
+                "{{eventId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List DLQ Entries by Endpoint",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/dlq?endpointId={{endpointId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "dlq"
+              ],
+              "query": [
+                {
+                  "key": "endpointId",
+                  "value": "{{endpointId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Replay \u2014 Re-deliver Dead Events",
+      "description": "Step 4 \u2014 operator triggers replay of one or more dead-lettered events. Events are reset to PENDING.",
+      "item": [
+        {
+          "name": "Replay Single Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/replay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "replay"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventIds\": [\"{{eventId}}\"],\n  \"reason\": \"Customer endpoint was down for maintenance\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Replay Batch of Events",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/replay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "replay"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventIds\": [\n    \"evt-001\",\n    \"evt-002\",\n    \"evt-003\"\n  ],\n  \"reason\": \"Post-incident batch replay after endpoint recovery\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Jobs \u2014 Quartz Scheduler Control",
+      "description": "Step 5 \u2014 operator control over Quartz jobs. List, inspect, pause, resume, or fire jobs immediately.",
+      "item": [
+        {
+          "name": "List All Jobs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "jobs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get RetryScannerJob Status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/jobs/retryScannerJob",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "jobs",
+                "retryScannerJob"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get CleanupJob Status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/jobs/cleanupJob",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "jobs",
+                "cleanupJob"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get MetricsJob Status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/jobs/metricsJob",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "jobs",
+                "metricsJob"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Trigger RetryScannerJob Now",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/jobs/retryScannerJob/trigger",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "jobs",
+                "retryScannerJob",
+                "trigger"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Trigger CleanupJob Now",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/jobs/cleanupJob/trigger",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "jobs",
+                "cleanupJob",
+                "trigger"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Trigger MetricsJob Now",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/jobs/metricsJob/trigger",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "jobs",
+                "metricsJob",
+                "trigger"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pause RetryScannerJob",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/jobs/retryScannerJob/pause",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "jobs",
+                "retryScannerJob",
+                "pause"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resume RetryScannerJob",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/jobs/retryScannerJob/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "jobs",
+                "retryScannerJob",
+                "resume"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Metrics \u2014 Pipeline Health",
+      "description": "Step 6 \u2014 latest delivery pipeline metrics. Updated every 60s by MetricsJob. No DB query on GET.",
+      "item": [
+        {
+          "name": "Get Latest Metrics Snapshot",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/metrics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "metrics"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Simulation \u2014 Full Cycle Scenarios",
+      "description": "End-to-end webhook delivery scenarios. Each scenario auto-creates an endpoint, publishes an event, and returns the full audit trail.",
+      "item": [
+        {
+          "name": "GET Framework Status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/simulate/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "simulate",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario 1: Happy Path (success in 1 attempt)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/simulate/happy-path",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "simulate",
+                "happy-path"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario 2: Retry Then Success (first attempt 503, retry succeeds)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/simulate/retry-then-success",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "simulate",
+                "retry-then-success"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario 3: Exhaust to DLQ (all retries fail, event goes DEAD)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/simulate/exhaust-to-dlq",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "simulate",
+                "exhaust-to-dlq"
+              ]
+            }
+          }
+        },
+        {
+          "name": "View Received Webhooks (simulator log)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/simulate/received",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "simulate",
+                "received"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Clear Received Webhooks Log",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/delivery/simulate/received",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "delivery",
+                "simulate",
+                "received"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
